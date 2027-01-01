@@ -34,6 +34,18 @@ jobs:
         id: versionize
         run: versionize -i --exit-insignificant-commits --workingDir ./src/StreamShorts.Console --commit-suffix "[skip ci]"
         continue-on-error: true
+      - name: Ensure csproj version matches release tag
+        if: steps.versionize.outcome == 'success'
+        run: |
+          TAG=$(git describe --tags --abbrev=0)
+          VERSION=${TAG#v}
+          CSPROJ=src/StreamShorts.Console/StreamShorts.Console.csproj
+          if ! grep -q "<Version>$VERSION</Version>" "$CSPROJ"; then
+            sed -i "s|<Version>.*</Version>|<Version>$VERSION</Version>|" "$CSPROJ"
+            git add "$CSPROJ"
+            git commit --amend --no-edit
+            git tag -f "$TAG"
+          fi
       - name: Upload changelog
         if: steps.versionize.outcome == 'success'
         uses: actions/upload-artifact@v7
