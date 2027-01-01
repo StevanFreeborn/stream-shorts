@@ -66,7 +66,7 @@ internal sealed class DefaultCommand(
     return base.Validate(context, settings);
   }
 
-  public override async Task<int> ExecuteAsync(CommandContext context, Settings settings)
+  public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
   {
     _console.MarkupLine($"[blue]Processing stream:[/] {settings.Stream.EscapeMarkup()}");
     var videoStream = (FileStream)_fileSystem.File.OpenRead(settings.Stream);
@@ -112,7 +112,8 @@ internal sealed class DefaultCommand(
 
     await _fileSystem.File.WriteAllTextAsync(
       _fileSystem.Path.Combine(outputDirectoryPath, "transcription.txt"),
-      string.Join(Environment.NewLine, transcriptionSegments)
+      string.Join(Environment.NewLine, transcriptionSegments),
+      cancellationToken
     );
 
     TranscriptAnalysis? analysis = null;
@@ -131,7 +132,8 @@ internal sealed class DefaultCommand(
 
     await _fileSystem.File.WriteAllTextAsync(
       _fileSystem.Path.Combine(outputDirectoryPath, "analysis.json"),
-      JsonSerializer.Serialize(analysis, _jsonSerializerOptions)
+      JsonSerializer.Serialize(analysis, _jsonSerializerOptions),
+      cancellationToken
     );
 
     await _console.Status()

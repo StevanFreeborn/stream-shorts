@@ -16,13 +16,14 @@ internal sealed class FFMpegService : IVideoService
       ? FFMpegArguments.FromFileInput(videoFileStream.Name)
       : FFMpegArguments.FromPipeInput(new StreamPipeSource(video));
 
-    Action<FFMpegArgumentOptions> arguments = static o => o.DisableChannel(Channel.Video).ForceFormat("mp3");
+    Action<FFMpegOutputOptions> arguments = static o => o.DisableVideo().ForceFormat("mp3");
 
     var processor = audio is FileStream audioFileStream
       ? inputArguments.OutputToFile(audioFileStream.Name, addArguments: arguments)
       : inputArguments.OutputToPipe(new StreamPipeSink(audio), addArguments: arguments);
 
-    return await processor.ProcessAsynchronously().ConfigureAwait(false);
+    var result = await processor.ProcessAsynchronously().ConfigureAwait(false);
+    return result.Success;
   }
 
   public async Task CreateClipFromVideoAsync(
@@ -34,9 +35,18 @@ internal sealed class FFMpegService : IVideoService
   )
   {
     var start = startTime - (buffer ?? TimeSpan.Zero);
-    var end = endTime + (buffer ?? TimeSpan.Zero);
+    if (start < TimeSpan.Zero)
+    {
+      start = TimeSpan.Zero;
+    }
 
-    await FFMpeg.SubVideoAsync(sourcePath, destinationPath, start, end)
-      .ConfigureAwait(false);
+    var end = endTime + (buffer ?? TimeSpan.Zero);
+    var duration = end - start;
+
+    var arguments = FFMpegArguments
+      .FromFileInput(sourcePath, verifyExists: false, options => options.WithStartTime(start))
+      .OutputToFile(destinationPath, overwrite: true, options => options.WithDuration(duration));
+
+    await arguments.ProcessAsynchronously().ConfigureAwait(false);
   }
 }
