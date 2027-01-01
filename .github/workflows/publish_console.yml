@@ -53,6 +53,19 @@ jobs:
     needs: [version]
     if: needs.version.outputs.is_new_version == 'true'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-x64
+            output_dir: dist/mac-os
+            archive: stream_shorts_osx_x64.zip
+          - rid: linux-x64
+            output_dir: dist/linux-os
+            archive: stream_shorts_linux_x64.zip
+          - rid: win-x64
+            output_dir: dist/windows-os
+            archive: stream_shorts_windows_x64.zip
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -64,20 +77,25 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.x
-      - name: Build
-        run: dotnet build
-      - name: Publish for mac-os
-        run: dotnet publish src/StreamShorts.Console/StreamShorts.Console.csproj -c Release -r osx-x64 -o dist/mac-os
-      - name: Create zip for mac-os
-        run: (cd dist/mac-os/ && zip -r ../stream_shorts_osx_x64.zip .)
-      - name: Publish for linux-os
-        run: dotnet publish src/StreamShorts.Console/StreamShorts.Console.csproj -c Release -r linux-x64 -o dist/linux-os
-      - name: Create zip for linux-os
-        run: (cd dist/linux-os/ && zip -r ../stream_shorts_linux_x64.zip .)
-      - name: Publish for windows-os
-        run: dotnet publish src/StreamShorts.Console/StreamShorts.Console.csproj -c Release -r win-x64 -o dist/windows-os
-      - name: Create zip for windows-os
-        run: (cd dist/windows-os/ && zip -r ../stream_shorts_windows_x64.zip .)
+      - name: Publish for ${{ matrix.rid }}
+        run: dotnet publish src/StreamShorts.Console/StreamShorts.Console.csproj -c Release -r ${{ matrix.rid }} -o ${{ matrix.output_dir }}
+      - name: Create zip for ${{ matrix.rid }}
+        run: (cd ${{ matrix.output_dir }}/ && zip -r ../${{ matrix.archive }} .)
+      - name: Upload publish artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
+  release:
+    needs: [publish]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref }}
+          token: ${{ secrets.ACTIONS_PAT }}
       - name: Get project version
         uses: kzrnm/get-net-sdk-project-versions-action@v3
         id: get-version
@@ -88,6 +106,12 @@ jobs:
         with:
           name: change-log
           path: src/StreamShorts.Console
+      - name: Download publish artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: stream_shorts_*.zip
+          path: dist
+          merge-multiple: true
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
