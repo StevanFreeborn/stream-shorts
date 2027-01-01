@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [versionize](https://github.com/versionize/versionize) for commit guidelines.
 
+<a name="0.5.1"></a>
+## [0.5.1](https://www.github.com/StevanFreeborn/stream-shorts/releases/tag/v0.5.1) (2027-01-01)
+
+### Bug Fixes
+
+* use Whisper.net CPU runtime and extract native libs for single-file publish ([267c4cb](https://www.github.com/StevanFreeborn/stream-shorts/commit/267c4cbc864e1196b78532918bfb4e2f65d99dee))
+
 <a name="0.5.0"></a>
 ## [0.5.0](https://www.github.com/StevanFreeborn/stream-shorts/releases/tag/v0.5.0) (2027-01-01)
 
