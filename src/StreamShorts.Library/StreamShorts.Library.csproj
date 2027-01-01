@@ -3,6 +3,7 @@
     <PackageReference Include="FFMpegCore" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="NAudio" />
-    <PackageReference Include="Whisper.net.AllRuntimes" />
+    <PackageReference Include="Whisper.net" />
+    <PackageReference Include="Whisper.net.Runtime" />
   </ItemGroup>
 </Project>
